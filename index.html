@@ -149,6 +149,12 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button id="openAdminModalBtn" type="button"
+          class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 transition shadow-sm">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+          <span>관리자</span>
+        </button>
+
         <button id="openAuthModalBtn" type="button"
           class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-amber-700 hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white transition shadow-sm">
           <i data-lucide="user" class="w-4 h-4"></i>
@@ -1110,8 +1116,8 @@
         </form>
       </div>
 
-      <!-- Logged In View: Profile & Logout -->
-      <div id="authLoggedInView" class="hidden p-5 space-y-4">
+      <!-- Logged In View: Profile, Password Change, Delete Account & Logout -->
+      <div id="authLoggedInView" class="hidden p-5 space-y-4 max-h-[80vh] overflow-y-auto">
         <div class="p-4 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 space-y-2">
           <div class="flex items-center justify-between">
             <div>
@@ -1131,16 +1137,115 @@
             </div>
           </div>
         </div>
+
         <div class="flex items-center justify-between gap-2 px-3 py-2 bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 text-xs">
           <span id="profileSyncStatus" class="text-stone-500 dark:text-stone-400">클라우드 동기화 대기 중</span>
           <button id="manualSyncBtn" type="button" class="px-2.5 py-1 font-semibold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/60 transition">
             지금 동기화
           </button>
         </div>
-        <button id="logoutBtn" type="button"
-          class="w-full py-2.5 rounded-xl text-sm font-semibold border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition">
-          로그아웃
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="toggleChangePwBtn" type="button"
+            class="py-2 text-xs font-semibold border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+            비밀번호 변경
+          </button>
+          <button id="logoutBtn" type="button"
+            class="py-2 text-xs font-semibold border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+            로그아웃
+          </button>
+        </div>
+
+        <!-- Change Password Form (Collapsible) -->
+        <form id="changePwForm" class="hidden p-3.5 bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 space-y-2.5">
+          <div class="text-xs font-bold text-stone-800 dark:text-stone-100">비밀번호 변경</div>
+          <input id="currentPwInput" type="password" required placeholder="현재 비밀번호"
+            class="w-full border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-2 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-600/40" />
+          <input id="newPwInput" type="password" required minlength="6" placeholder="새 비밀번호 (6자 이상)"
+            class="w-full border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-2 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-600/40" />
+          <input id="newPwConfirmInput" type="password" required minlength="6" placeholder="새 비밀번호 확인"
+            class="w-full border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-3 py-2 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-600/40" />
+          <p id="changePwErrorMsg" class="hidden text-xs font-semibold text-red-600 dark:text-red-400"></p>
+          <button id="changePwSubmitBtn" type="submit"
+            class="w-full py-2 text-xs font-semibold bg-amber-700 hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white transition">
+            변경 저장
+          </button>
+        </form>
+
+        <!-- Delete Account Section (Collapsible) -->
+        <div class="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-2">
+          <button id="toggleDeleteAccBtn" type="button"
+            class="w-full py-2 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 border border-red-200 dark:border-red-900/60 transition">
+            회원 탈퇴
+          </button>
+          <form id="deleteAccForm" class="hidden p-3.5 bg-red-50/70 dark:bg-red-950/20 border border-red-200 dark:border-red-900/60 space-y-2.5">
+            <p class="text-[11px] leading-relaxed text-red-700 dark:text-red-300">
+              탈퇴하면 계정과 모든 암송 진도·오답노트·공부기록·랭킹 정보가 <strong>영구 삭제</strong>되며 복구할 수 없습니다.
+            </p>
+            <input id="deleteAccPwInput" type="password" required placeholder="현재 비밀번호 확인"
+              class="w-full border border-red-300 dark:border-red-800 bg-white dark:bg-stone-900 px-3 py-2 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-red-500/40" />
+            <input id="deleteAccConfirmInput" type="text" required placeholder="확인을 위해 '탈퇴'를 입력하세요"
+              class="w-full border border-red-300 dark:border-red-800 bg-white dark:bg-stone-900 px-3 py-2 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-red-500/40" />
+            <p id="deleteAccErrorMsg" class="hidden text-xs font-semibold text-red-600 dark:text-red-400"></p>
+            <button id="deleteAccSubmitBtn" type="submit"
+              class="w-full py-2 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition">
+              계정 영구 삭제
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Page Modal (임한섭 전용) -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 max-w-3xl w-full max-h-[88vh] flex flex-col shadow-xl">
+      <div class="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-lg text-stone-900 dark:text-stone-50">관리자 페이지</h3>
+            <span class="px-2 py-0.5 text-[11px] font-bold bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900">임한섭 전용</span>
+          </div>
+          <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">암송 앱 회원 조회, 휴면 전환(랭킹 숨김), 비밀번호 재설정 및 강제 탈퇴를 관리합니다</p>
+        </div>
+        <button id="closeAdminModalBtn" type="button" class="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- Summary Metrics -->
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="p-3 bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700">
+            <div class="text-[11px] text-stone-500 dark:text-stone-400">전체 회원</div>
+            <div id="adminTotalUsers" class="text-lg font-extrabold text-stone-900 dark:text-stone-50 mt-0.5">0명</div>
+          </div>
+          <div class="p-3 bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700">
+            <div class="text-[11px] text-stone-500 dark:text-stone-400">누적 제출 합계</div>
+            <div id="adminTotalSubmitted" class="text-lg font-extrabold text-amber-800 dark:text-amber-300 mt-0.5">0절</div>
+          </div>
+          <div class="p-3 bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700">
+            <div class="text-[11px] text-stone-500 dark:text-stone-400">최고 레벨</div>
+            <div id="adminMaxLevel" class="text-lg font-extrabold text-stone-900 dark:text-stone-50 mt-0.5">Lv.1</div>
+          </div>
+        </div>
+
+        <!-- Search & Refresh -->
+        <div class="flex items-center gap-2">
+          <input id="adminSearchInput" type="text" placeholder="회원 아이디 검색..."
+            class="flex-1 border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 px-3 py-2 text-xs sm:text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-600/40" />
+          <button id="adminRefreshBtn" type="button"
+            class="px-3.5 py-2 text-xs sm:text-sm font-semibold border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition shrink-0">
+            새로고침
+          </button>
+        </div>
+
+        <!-- Member List -->
+        <div id="adminMemberList" class="space-y-2">
+          <div class="p-6 text-center text-sm text-stone-500 dark:text-stone-400 border border-stone-200 dark:border-stone-800">
+            회원 목록을 불러오는 중...
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -7154,6 +7259,7 @@
     const SUPABASE_URL = 'https://vcuwgaspweevhxuylabt.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Ot6QP2hHEktuMgwDQ1J5yQ_Pbx1dp6K';
     const BIBLE_MEM_EMAIL_DOMAIN = 'biblemem.local';
+    const ADMIN_USERNAME = '임한섭';
 
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -7239,6 +7345,7 @@
       cloudLeaderboard: null,
       isLoadingLeaderboard: false,
       leaderboardError: false,
+      isDormant: false,
       syncStatus: 'idle', // 'idle' | 'syncing' | 'synced' | 'error'
       lastSyncedAt: null,
 
@@ -7455,13 +7562,15 @@
       try {
         const [dataRes, profRes] = await Promise.all([
           supabaseClient.from('bible_mem_user_data').select('*').eq('user_id', userId).maybeSingle(),
-          supabaseClient.from('bible_mem_profiles').select('username').eq('user_id', userId).maybeSingle()
+          supabaseClient.from('bible_mem_profiles').select('username, is_dormant').eq('user_id', userId).maybeSingle()
         ]);
 
         if (profRes.data && profRes.data.username) {
           state.currentUser = profRes.data.username;
-        } else if (fallbackUsername) {
-          state.currentUser = fallbackUsername;
+          state.isDormant = Boolean(profRes.data.is_dormant);
+        } else {
+          if (fallbackUsername) state.currentUser = fallbackUsername;
+          state.isDormant = false;
         }
 
         if (dataRes.data) {
@@ -7501,7 +7610,8 @@
       try {
         const { data, error } = await supabaseClient
           .from('bible_mem_profiles')
-          .select('user_id, username, total_xp, level, total_submitted')
+          .select('user_id, username, total_xp, level, total_submitted, is_dormant')
+          .eq('is_dormant', false)
           .order('level', { ascending: false })
           .order('total_xp', { ascending: false })
           .limit(100);
@@ -8533,12 +8643,26 @@
       }
     }
 
+    function isAdminUser() {
+      return Boolean(state.currentUserId && state.currentUser === ADMIN_USERNAME);
+    }
+
     function updateHeaderAuthUI() {
       if (state.currentUser) {
         const lv = getMachineLevelInfo(state.machine?.totalXp || 0).level;
         els.headerAuthLabel.textContent = `${state.currentUser} · Lv.${lv}`;
       } else {
         els.headerAuthLabel.textContent = '로그인 / 가입';
+      }
+      const adminBtn = document.getElementById('openAdminModalBtn');
+      if (adminBtn) {
+        if (isAdminUser()) {
+          adminBtn.classList.remove('hidden');
+          adminBtn.classList.add('inline-flex');
+        } else {
+          adminBtn.classList.add('hidden');
+          adminBtn.classList.remove('inline-flex');
+        }
       }
     }
 
@@ -10861,7 +10985,9 @@
       let meFound = false;
 
       rows.forEach(row => {
+        if (row.is_dormant) return;
         const isMe = Boolean(state.currentUserId && row.user_id === state.currentUserId);
+        if (isMe && state.isDormant) return;
         const xp = isMe ? (state.machine?.totalXp || 0) : (row.total_xp || 0);
         const info = getMachineLevelInfo(xp);
         const tier = getMachineTierInfo(info.level);
@@ -10875,7 +11001,7 @@
         });
       });
 
-      if (state.currentUserId && state.currentUser && !meFound) {
+      if (state.currentUserId && state.currentUser && !meFound && !state.isDormant) {
         const xp = state.machine?.totalXp || 0;
         const info = getMachineLevelInfo(xp);
         const tier = getMachineTierInfo(info.level);
@@ -10913,6 +11039,20 @@
                   현재 <strong class="text-amber-800 dark:text-amber-300">Lv.${me.level}</strong> · 누적 <strong>${me.totalXp.toLocaleString()} XP</strong>
                 </p>
               </div>
+            </div>
+          </div>
+        `;
+      } else if (state.currentUserId && state.currentUser && state.isDormant) {
+        const myInfo = getMachineLevelInfo(state.machine?.totalXp || 0);
+        const myTier = getMachineTierInfo(myInfo.level);
+        els.myRankSummaryCard.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">${escapeHtml(state.currentUser)}</span>
+                <span class="px-2 py-0.5 text-[11px] font-bold bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200">휴면 계정</span>
+              </div>
+              <p class="text-xs text-stone-600 dark:text-stone-300 mt-1">관리자에 의해 휴면 계정으로 전환되어 랭킹에서 숨김 처리되었습니다. (현재 Lv.${myInfo.level} ${escapeHtml(myTier.title)} · ${myInfo.xp.toLocaleString()} XP)</p>
             </div>
           </div>
         `;
@@ -11013,6 +11153,14 @@
         els.profileAllCount.textContent = `${allCnt}절`;
         els.profileMonthCount.textContent = `${mCnt}절`;
         updateSyncStatusUI();
+        const cpForm = document.getElementById('changePwForm');
+        const daForm = document.getElementById('deleteAccForm');
+        if (cpForm) { cpForm.classList.add('hidden'); cpForm.reset(); }
+        if (daForm) { daForm.classList.add('hidden'); daForm.reset(); }
+        const cpErr = document.getElementById('changePwErrorMsg');
+        const daErr = document.getElementById('deleteAccErrorMsg');
+        if (cpErr) cpErr.classList.add('hidden');
+        if (daErr) daErr.classList.add('hidden');
       } else {
         els.authLoggedOutView.classList.remove('hidden');
         els.authLoggedInView.classList.add('hidden');
@@ -11406,6 +11554,429 @@
       });
     }
 
+    const toggleChangePwBtn = document.getElementById('toggleChangePwBtn');
+    const changePwForm = document.getElementById('changePwForm');
+    const currentPwInput = document.getElementById('currentPwInput');
+    const newPwInput = document.getElementById('newPwInput');
+    const newPwConfirmInput = document.getElementById('newPwConfirmInput');
+    const changePwErrorMsg = document.getElementById('changePwErrorMsg');
+    const changePwSubmitBtn = document.getElementById('changePwSubmitBtn');
+
+    const toggleDeleteAccBtn = document.getElementById('toggleDeleteAccBtn');
+    const deleteAccForm = document.getElementById('deleteAccForm');
+    const deleteAccPwInput = document.getElementById('deleteAccPwInput');
+    const deleteAccConfirmInput = document.getElementById('deleteAccConfirmInput');
+    const deleteAccErrorMsg = document.getElementById('deleteAccErrorMsg');
+    const deleteAccSubmitBtn = document.getElementById('deleteAccSubmitBtn');
+
+    if (toggleChangePwBtn && changePwForm) {
+      toggleChangePwBtn.addEventListener('click', () => {
+        const opening = changePwForm.classList.contains('hidden');
+        changePwForm.classList.toggle('hidden');
+        if (opening && deleteAccForm) deleteAccForm.classList.add('hidden');
+        if (changePwErrorMsg) changePwErrorMsg.classList.add('hidden');
+        if (opening && currentPwInput) currentPwInput.focus();
+      });
+    }
+
+    if (toggleDeleteAccBtn && deleteAccForm) {
+      toggleDeleteAccBtn.addEventListener('click', () => {
+        const opening = deleteAccForm.classList.contains('hidden');
+        deleteAccForm.classList.toggle('hidden');
+        if (opening && changePwForm) changePwForm.classList.add('hidden');
+        if (deleteAccErrorMsg) deleteAccErrorMsg.classList.add('hidden');
+        if (opening && deleteAccPwInput) deleteAccPwInput.focus();
+      });
+    }
+
+    if (changePwForm) {
+      changePwForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient || !state.currentUser) return;
+        changePwErrorMsg.classList.add('hidden');
+
+        const curPw = currentPwInput.value;
+        const nextPw = newPwInput.value;
+        const nextPwConfirm = newPwConfirmInput.value;
+
+        if (nextPw.length < 6) {
+          changePwErrorMsg.textContent = '새 비밀번호는 6자 이상 입력해주세요.';
+          changePwErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (nextPw !== nextPwConfirm) {
+          changePwErrorMsg.textContent = '새 비밀번호가 일치하지 않습니다.';
+          changePwErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (curPw === nextPw) {
+          changePwErrorMsg.textContent = '현재 비밀번호와 다른 새 비밀번호를 입력해주세요.';
+          changePwErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        const prevText = changePwSubmitBtn.textContent;
+        changePwSubmitBtn.disabled = true;
+        changePwSubmitBtn.textContent = '변경 중...';
+        try {
+          // 현재 비밀번호 본인 확인
+          const isolatedEmail = usernameToIsolatedEmail(state.currentUser);
+          const { error: verifyErr } = await supabaseClient.auth.signInWithPassword({
+            email: isolatedEmail,
+            password: curPw
+          });
+          if (verifyErr) {
+            changePwErrorMsg.textContent = '현재 비밀번호가 일치하지 않습니다.';
+            changePwErrorMsg.classList.remove('hidden');
+            return;
+          }
+
+          const { error: updateErr } = await supabaseClient.auth.updateUser({ password: nextPw });
+          if (updateErr) {
+            changePwErrorMsg.textContent = '비밀번호 변경 실패: ' + updateErr.message;
+            changePwErrorMsg.classList.remove('hidden');
+            return;
+          }
+
+          changePwForm.reset();
+          changePwForm.classList.add('hidden');
+          showToast('비밀번호가 성공적으로 변경되었습니다.');
+        } catch (err) {
+          changePwErrorMsg.textContent = '서버 통신 중 오류가 발생했습니다.';
+          changePwErrorMsg.classList.remove('hidden');
+        } finally {
+          changePwSubmitBtn.disabled = false;
+          changePwSubmitBtn.textContent = prevText;
+        }
+      });
+    }
+
+    if (deleteAccForm) {
+      deleteAccForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient || !state.currentUser || !state.currentUserId) return;
+        deleteAccErrorMsg.classList.add('hidden');
+
+        const curPw = deleteAccPwInput.value;
+        const confirmWord = deleteAccConfirmInput.value.trim();
+
+        if (confirmWord !== '탈퇴') {
+          deleteAccErrorMsg.textContent = "확인을 위해 '탈퇴'를 정확히 입력해주세요.";
+          deleteAccErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        const prevText = deleteAccSubmitBtn.textContent;
+        deleteAccSubmitBtn.disabled = true;
+        deleteAccSubmitBtn.textContent = '계정 삭제 중...';
+        try {
+          // 현재 비밀번호 본인 확인
+          const isolatedEmail = usernameToIsolatedEmail(state.currentUser);
+          const { error: verifyErr } = await supabaseClient.auth.signInWithPassword({
+            email: isolatedEmail,
+            password: curPw
+          });
+          if (verifyErr) {
+            deleteAccErrorMsg.textContent = '현재 비밀번호가 일치하지 않습니다.';
+            deleteAccErrorMsg.classList.remove('hidden');
+            return;
+          }
+
+          // Supabase SECURITY DEFINER RPC로 본인 계정·데이터·auth.users 일괄 삭제
+          const { error: rpcErr } = await supabaseClient.rpc('delete_my_bible_mem_account');
+          if (rpcErr) {
+            deleteAccErrorMsg.textContent = '탈퇴 처리에 실패했습니다. Supabase 탈퇴 함수(SQL)가 등록되어 있는지 확인해주세요.';
+            deleteAccErrorMsg.classList.remove('hidden');
+            return;
+          }
+
+          const deletedUserId = state.currentUserId;
+          if (cloudSyncTimer) {
+            clearTimeout(cloudSyncTimer);
+            cloudSyncTimer = null;
+          }
+          pendingCloudSync = false;
+          try { localStorage.removeItem(STORAGE_KEYS.USER_DATA_PREFIX + deletedUserId); } catch (e) {}
+          try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) {}
+
+          state.currentUser = null;
+          state.currentUserId = null;
+          state.isDormant = false;
+          state.syncStatus = 'idle';
+          deleteAccForm.reset();
+          deleteAccForm.classList.add('hidden');
+          loadActiveUserData();
+          fetchCloudLeaderboard(true);
+          els.authModal.classList.add('hidden');
+          els.authModal.classList.remove('flex');
+          renderAll();
+          showToast('회원 탈퇴가 완료되었습니다.');
+        } catch (err) {
+          deleteAccErrorMsg.textContent = '서버 통신 중 오류가 발생했습니다.';
+          deleteAccErrorMsg.classList.remove('hidden');
+        } finally {
+          deleteAccSubmitBtn.disabled = false;
+          deleteAccSubmitBtn.textContent = prevText;
+        }
+      });
+    }
+
+    // =========================================================================
+    // Admin Page (임한섭 전용: 전체 회원 조회 & 강제 탈퇴)
+    // =========================================================================
+    const openAdminModalBtn = document.getElementById('openAdminModalBtn');
+    const adminModal = document.getElementById('adminModal');
+    const closeAdminModalBtn = document.getElementById('closeAdminModalBtn');
+    const adminTotalUsers = document.getElementById('adminTotalUsers');
+    const adminTotalSubmitted = document.getElementById('adminTotalSubmitted');
+    const adminMaxLevel = document.getElementById('adminMaxLevel');
+    const adminSearchInput = document.getElementById('adminSearchInput');
+    const adminRefreshBtn = document.getElementById('adminRefreshBtn');
+    const adminMemberList = document.getElementById('adminMemberList');
+
+    let adminMembersCache = [];
+
+    function formatAdminDate(isoStr, withTime = false) {
+      if (!isoStr) return '-';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '-';
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      if (!withTime) return `${yyyy}-${mm}-${dd}`;
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+    }
+
+    function renderAdminMemberList() {
+      if (!adminMemberList) return;
+      const q = (adminSearchInput?.value || '').trim().toLowerCase();
+      const filtered = q
+        ? adminMembersCache.filter(m => (m.username || '').toLowerCase().includes(q))
+        : adminMembersCache;
+
+      const totalUsers = adminMembersCache.length;
+      const dormantUsers = adminMembersCache.filter(m => Boolean(m.is_dormant)).length;
+      const totalSub = adminMembersCache.reduce((acc, m) => acc + (m.total_submitted || 0), 0);
+      const maxLv = adminMembersCache.reduce((acc, m) => Math.max(acc, m.level || 1), 1);
+
+      if (adminTotalUsers) adminTotalUsers.textContent = dormantUsers > 0 ? `${totalUsers.toLocaleString()}명 (휴면 ${dormantUsers})` : `${totalUsers.toLocaleString()}명`;
+      if (adminTotalSubmitted) adminTotalSubmitted.textContent = `${totalSub.toLocaleString()}절`;
+      if (adminMaxLevel) adminMaxLevel.textContent = `Lv.${maxLv}`;
+
+      if (filtered.length === 0) {
+        adminMemberList.innerHTML = '<div class="p-6 text-center text-sm text-stone-500 dark:text-stone-400 border border-stone-200 dark:border-stone-800">표시할 회원이 없습니다.</div>';
+        return;
+      }
+
+      adminMemberList.innerHTML = filtered.map((m, idx) => {
+        const isSelfAdmin = m.user_id === state.currentUserId || m.username === ADMIN_USERNAME;
+        const isDormant = Boolean(m.is_dormant);
+        const lvInfo = getMachineLevelInfo(m.total_xp || 0);
+        const tier = getMachineTierInfo(lvInfo.level);
+        const rowTone = isDormant
+          ? 'border-stone-200 dark:border-stone-800 bg-stone-100/80 dark:bg-stone-900/80 opacity-75'
+          : 'border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-800/40';
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 border ${rowTone}">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-stone-400 w-5">${idx + 1}</span>
+                <span class="font-bold text-sm text-stone-900 dark:text-stone-50">${escapeHtml(m.username || '(이름없음)')}</span>
+                ${isSelfAdmin ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900">관리자</span>' : ''}
+                ${isDormant ? '<span class="px-1.5 py-0.5 text-[10px] font-bold bg-stone-600 text-white">휴면 (랭킹 숨김)</span>' : ''}
+                <span class="px-1.5 py-0.5 text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">Lv.${lvInfo.level} ${escapeHtml(tier.title)}</span>
+              </div>
+              <div class="text-[11px] text-stone-500 dark:text-stone-400 pl-7 flex flex-wrap gap-x-3 gap-y-0.5">
+                <span>경험치 <strong>${(m.total_xp || 0).toLocaleString()} XP</strong></span>
+                <span>제출 <strong>${(m.total_submitted || 0).toLocaleString()}절</strong></span>
+                <span>가입 ${formatAdminDate(m.created_at, false)}</span>
+                <span>최근 ${formatAdminDate(m.updated_at, true)}</span>
+              </div>
+            </div>
+            <div class="shrink-0 flex flex-wrap items-center gap-1.5">
+              ${isSelfAdmin
+                ? '<span class="text-[11px] text-stone-400 px-2">본인 계정</span>'
+                : `<button type="button" data-admin-dormant-uid="${escapeHtml(m.user_id)}" data-admin-dormant-name="${escapeHtml(m.username || '')}" data-admin-dormant-next="${isDormant ? 'false' : 'true'}"
+                     class="px-2.5 py-1.5 text-xs font-semibold border ${isDormant ? 'border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white' : 'border-stone-300 dark:border-stone-600 text-stone-700 dark:text-stone-200 hover:bg-stone-700 hover:text-white'} transition">
+                     ${isDormant ? '휴면 해제' : '휴면 전환'}
+                   </button>
+                   <button type="button" data-admin-resetpw-uid="${escapeHtml(m.user_id)}" data-admin-resetpw-name="${escapeHtml(m.username || '')}"
+                     class="px-2.5 py-1.5 text-xs font-semibold border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 hover:bg-amber-700 hover:text-white transition">
+                     비번 재설정
+                   </button>
+                   <button type="button" data-admin-delete-uid="${escapeHtml(m.user_id)}" data-admin-delete-name="${escapeHtml(m.username || '')}"
+                     class="px-2.5 py-1.5 text-xs font-semibold border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white transition">
+                     강제 탈퇴
+                   </button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function fetchAdminMembers() {
+      if (!supabaseClient || !isAdminUser()) return;
+      if (adminMemberList) {
+        adminMemberList.innerHTML = '<div class="p-6 text-center text-sm text-stone-500 dark:text-stone-400 border border-stone-200 dark:border-stone-800">회원 목록을 불러오는 중...</div>';
+      }
+      try {
+        const { data, error } = await supabaseClient
+          .from('bible_mem_profiles')
+          .select('user_id, username, total_xp, level, total_submitted, is_dormant, created_at, updated_at')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        adminMembersCache = Array.isArray(data) ? data : [];
+        renderAdminMemberList();
+      } catch (err) {
+        if (adminMemberList) {
+          adminMemberList.innerHTML = '<div class="p-6 text-center text-sm text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900">회원 목록을 불러오지 못했습니다.</div>';
+        }
+      }
+    }
+
+    if (openAdminModalBtn && adminModal) {
+      openAdminModalBtn.addEventListener('click', () => {
+        if (!isAdminUser()) return;
+        adminModal.classList.remove('hidden');
+        adminModal.classList.add('flex');
+        if (adminSearchInput) adminSearchInput.value = '';
+        fetchAdminMembers();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    }
+
+    if (closeAdminModalBtn && adminModal) {
+      closeAdminModalBtn.addEventListener('click', () => {
+        adminModal.classList.add('hidden');
+        adminModal.classList.remove('flex');
+      });
+      adminModal.addEventListener('click', (e) => {
+        if (e.target === adminModal) {
+          adminModal.classList.add('hidden');
+          adminModal.classList.remove('flex');
+        }
+      });
+    }
+
+    if (adminSearchInput) {
+      adminSearchInput.addEventListener('input', renderAdminMemberList);
+    }
+    if (adminRefreshBtn) {
+      adminRefreshBtn.addEventListener('click', fetchAdminMembers);
+    }
+
+    if (adminMemberList) {
+      adminMemberList.addEventListener('click', async (e) => {
+        if (!supabaseClient || !isAdminUser()) return;
+
+        // 1) 휴면 전환 / 휴면 해제
+        const dormantBtn = e.target.closest('button[data-admin-dormant-uid]');
+        if (dormantBtn) {
+          const targetUid = dormantBtn.getAttribute('data-admin-dormant-uid');
+          const targetName = dormantBtn.getAttribute('data-admin-dormant-name');
+          const nextDormant = dormantBtn.getAttribute('data-admin-dormant-next') === 'true';
+          const prevText = dormantBtn.textContent;
+          dormantBtn.disabled = true;
+          dormantBtn.textContent = '처리 중...';
+          try {
+            const { error } = await supabaseClient.rpc('admin_set_bible_mem_dormant', {
+              target_user_id: targetUid,
+              dormant: nextDormant
+            });
+            if (error) {
+              showToast('휴면 상태 변경 실패: Supabase 관리자 SQL이 적용되어 있는지 확인해주세요.');
+              dormantBtn.disabled = false;
+              dormantBtn.textContent = prevText;
+              return;
+            }
+            adminMembersCache = adminMembersCache.map(m =>
+              m.user_id === targetUid ? { ...m, is_dormant: nextDormant } : m
+            );
+            renderAdminMemberList();
+            fetchCloudLeaderboard(true);
+            showToast(nextDormant
+              ? `'${targetName}' 회원을 휴면 계정으로 전환했습니다. (랭킹 숨김)`
+              : `'${targetName}' 회원의 휴면 상태를 해제했습니다. (랭킹 복구)`);
+          } catch (err) {
+            showToast('휴면 상태 변경 중 오류가 발생했습니다.');
+            dormantBtn.disabled = false;
+            dormantBtn.textContent = prevText;
+          }
+          return;
+        }
+
+        // 2) 비밀번호 재설정 (임시 비밀번호 지정)
+        const resetPwBtn = e.target.closest('button[data-admin-resetpw-uid]');
+        if (resetPwBtn) {
+          const targetUid = resetPwBtn.getAttribute('data-admin-resetpw-uid');
+          const targetName = resetPwBtn.getAttribute('data-admin-resetpw-name');
+          const newPw = window.prompt(`'${targetName}' 회원의 새 임시 비밀번호를 입력하세요 (6자 이상):`);
+          if (newPw === null) return;
+          if (newPw.length < 6) {
+            showToast('비밀번호는 6자 이상이어야 합니다.');
+            return;
+          }
+          const prevText = resetPwBtn.textContent;
+          resetPwBtn.disabled = true;
+          resetPwBtn.textContent = '변경 중...';
+          try {
+            const { error } = await supabaseClient.rpc('admin_reset_bible_mem_password', {
+              target_user_id: targetUid,
+              new_password: newPw
+            });
+            if (error) {
+              showToast('비밀번호 재설정 실패: Supabase 관리자 SQL이 적용되어 있는지 확인해주세요.');
+              return;
+            }
+            showToast(`'${targetName}' 회원의 비밀번호가 재설정되었습니다.`);
+          } catch (err) {
+            showToast('비밀번호 재설정 중 오류가 발생했습니다.');
+          } finally {
+            resetPwBtn.disabled = false;
+            resetPwBtn.textContent = prevText;
+          }
+          return;
+        }
+
+        // 3) 강제 탈퇴
+        const btn = e.target.closest('button[data-admin-delete-uid]');
+        if (!btn) return;
+        const targetUid = btn.getAttribute('data-admin-delete-uid');
+        const targetName = btn.getAttribute('data-admin-delete-name');
+        if (!targetUid) return;
+
+        const ok = window.confirm(`'${targetName}' 회원의 계정과 모든 암송 진도·기록·랭킹을 영구 삭제하시겠습니까?
+이 작업은 되돌릴 수 없습니다.`);
+        if (!ok) return;
+
+        const prevText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '삭제 중...';
+        try {
+          const { error } = await supabaseClient.rpc('admin_delete_bible_mem_user', {
+            target_user_id: targetUid
+          });
+          if (error) {
+            showToast('삭제 실패: Supabase 관리자 삭제 함수(SQL)가 등록되어 있는지 확인해주세요.');
+            btn.disabled = false;
+            btn.textContent = prevText;
+            return;
+          }
+          adminMembersCache = adminMembersCache.filter(m => m.user_id !== targetUid);
+          renderAdminMemberList();
+          fetchCloudLeaderboard(true);
+          showToast(`'${targetName}' 회원이 강제 탈퇴 처리되었습니다.`);
+        } catch (err) {
+          showToast('삭제 처리 중 오류가 발생했습니다.');
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      });
+    }
+
     els.logoutBtn.addEventListener('click', async () => {
       if (pendingCloudSync) {
         await pushCloudUserDataNow();
@@ -11415,6 +11986,7 @@
       }
       state.currentUser = null;
       state.currentUserId = null;
+      state.isDormant = false;
       state.syncStatus = 'idle';
       loadActiveUserData();
       els.authModal.classList.add('hidden');
@@ -11639,7 +12211,7 @@
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       if (!state.sessionActive || !['copy', 'blank', 'recite'].includes(state.mode)) return;
       // Ignore if any modal is open
-      const modalOpen = [els.authModal, els.customModal, els.bibleModal, els.fullViewModal]
+      const modalOpen = [els.authModal, els.customModal, els.bibleModal, els.fullViewModal, document.getElementById('adminModal')]
         .some(m => m && !m.classList.contains('hidden'));
       if (modalOpen) return;
 
