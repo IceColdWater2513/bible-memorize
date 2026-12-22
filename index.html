@@ -223,14 +223,25 @@
           </select>
         </div>
 
-        <!-- Read Whole Chapter Button -->
+        <!-- Favorite & Read Whole Chapter Buttons -->
         <div class="md:col-span-3 flex gap-2">
+          <button id="toggleFavoriteBtn" type="button" title="현재 암송 장/목록 즐겨찾기"
+            class="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl text-sm font-semibold border border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:border-amber-400 transition shrink-0">
+            <span id="favoriteStarIcon" class="text-base leading-none">☆</span>
+            <span class="sr-only sm:not-sr-only sm:inline text-xs">즐겨찾기</span>
+          </button>
           <button id="openReadModalBtn" type="button"
-            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-medium border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+            class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-medium border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
             <i data-lucide="scroll-text" class="w-4 h-4 text-amber-700 dark:text-amber-400"></i>
-            <span>전체 본문 보기</span>
+            <span>전체 본문</span>
           </button>
         </div>
+      </div>
+
+      <!-- Favorites Quick Access Bar -->
+      <div id="favoritesQuickBar" class="hidden pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-bold text-amber-800 dark:text-amber-300 shrink-0">★ 즐겨찾기</span>
+        <div id="favoritesChipList" class="flex items-center gap-1.5 flex-wrap"></div>
       </div>
 
       <!-- 3 Memorization Modes Tabs -->
@@ -7763,6 +7774,26 @@
       return (str || '').replace(/\s+/g, '');
     }
 
+    function normalizeRieulJiForGrade(str) {
+      // 1961 개역한글 판본 내 혼용(할지/할찌, 을지/을찌, 말지/말찌 등) 허용:
+      // 앞 글자가 ㄹ 받침(종성 인덱스 8)일 때 바로 뒤 '찌'를 '지'로 통일하여 비교
+      const s = stripSpaces(str);
+      if (!s || !s.includes('찌')) return s;
+      let out = '';
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '찌' && i > 0) {
+          const prevCode = s.charCodeAt(i - 1);
+          if (prevCode >= 0xAC00 && prevCode <= 0xD7A3 && (prevCode - 0xAC00) % 28 === 8) {
+            out += '지';
+            continue;
+          }
+        }
+        out += ch;
+      }
+      return out;
+    }
+
     function matchBookName(inputBook, targetBook) {
       const a = stripSpaces(inputBook);
       const b = stripSpaces(targetBook);
@@ -7818,8 +7849,8 @@
     }
 
     function computeCharDiff(targetStr, inputStr) {
-      const a = stripSpaces(targetStr);
-      const b = stripSpaces(inputStr);
+      const a = normalizeRieulJiForGrade(targetStr);
+      const b = normalizeRieulJiForGrade(inputStr);
       const m = a.length;
       const n = b.length;
 
@@ -8666,8 +8697,133 @@
       }
     }
 
+    function getFavoritesList() {
+      if (!state.stats || typeof state.stats !== 'object') {
+        state.stats = { totalSubmitted: 0, monthlySubmitted: {}, favorites: [] };
+      }
+      if (!Array.isArray(state.stats.favorites)) {
+        state.stats.favorites = [];
+      }
+      return state.stats.favorites;
+    }
+
+    function getCurrentFavoriteDescriptor() {
+      const ch = getCurrentChapter();
+      if (!ch || !ch.id) return null;
+      if (state.selectedCategory === CATEGORY_CHAPTER) {
+        return {
+          key: `full::${state.selectedBookIdx}::${state.selectedFullChapterNum}`,
+          category: CATEGORY_CHAPTER,
+          title: ch.title,
+          bookIdx: state.selectedBookIdx,
+          fullChapterNum: state.selectedFullChapterNum,
+          chapterId: ''
+        };
+      }
+      return {
+        key: `list::${state.selectedCategory}::${ch.id}`,
+        category: state.selectedCategory,
+        title: ch.title,
+        bookIdx: null,
+        fullChapterNum: null,
+        chapterId: ch.id
+      };
+    }
+
+    function renderFavoritesUI() {
+      const favBtn = document.getElementById('toggleFavoriteBtn');
+      const starIcon = document.getElementById('favoriteStarIcon');
+      const quickBar = document.getElementById('favoritesQuickBar');
+      const chipList = document.getElementById('favoritesChipList');
+      if (!favBtn || !starIcon || !quickBar || !chipList) return;
+
+      const favs = getFavoritesList();
+      const cur = getCurrentFavoriteDescriptor();
+      const isFav = Boolean(cur && favs.some(f => f.key === cur.key));
+
+      starIcon.textContent = isFav ? '★' : '☆';
+      if (isFav) {
+        favBtn.className = 'inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl text-sm font-semibold border border-amber-500 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 transition shrink-0';
+      } else {
+        favBtn.className = 'inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl text-sm font-semibold border border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:border-amber-400 transition shrink-0';
+      }
+
+      if (favs.length === 0) {
+        quickBar.classList.add('hidden');
+        chipList.innerHTML = '';
+        return;
+      }
+
+      quickBar.classList.remove('hidden');
+      chipList.innerHTML = favs.map(f => {
+        const active = Boolean(cur && cur.key === f.key);
+        const cls = active
+          ? 'bg-amber-700 text-white border-amber-700 dark:bg-amber-600 dark:border-amber-600'
+          : 'bg-stone-50 dark:bg-stone-800/80 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700 hover:border-amber-500';
+        return `
+          <div class="inline-flex items-center border ${cls} text-xs">
+            <button type="button" data-fav-jump="${escapeHtml(f.key)}" class="px-2.5 py-1 font-medium transition truncate max-w-[180px]" title="${escapeHtml(f.category)} · ${escapeHtml(f.title)}">
+              ${escapeHtml(f.title)}
+            </button>
+            <button type="button" data-fav-remove="${escapeHtml(f.key)}" title="즐겨찾기 해제"
+              class="px-1.5 py-1 opacity-70 hover:opacity-100 border-l ${active ? 'border-amber-500/60' : 'border-stone-300 dark:border-stone-700'}">
+              ×
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCurrentFavorite() {
+      const cur = getCurrentFavoriteDescriptor();
+      if (!cur) return;
+      const favs = getFavoritesList();
+      const idx = favs.findIndex(f => f.key === cur.key);
+      if (idx >= 0) {
+        favs.splice(idx, 1);
+        persistActiveUserData();
+        renderFavoritesUI();
+        showToast(`'${cur.title}' 즐겨찾기를 해제했습니다.`);
+      } else {
+        favs.unshift(cur);
+        persistActiveUserData();
+        renderFavoritesUI();
+        showToast(`'${cur.title}'을(를) 즐겨찾기에 추가했습니다.`);
+      }
+    }
+
+    function jumpToFavorite(favKey) {
+      const favs = getFavoritesList();
+      const target = favs.find(f => f.key === favKey);
+      if (!target) return;
+
+      stopVoiceRecognition();
+      if (target.category === CATEGORY_CHAPTER) {
+        state.selectedCategory = CATEGORY_CHAPTER;
+        state.selectedBookIdx = Number(target.bookIdx) || 0;
+        state.selectedFullChapterNum = Number(target.fullChapterNum) || 1;
+      } else {
+        state.selectedCategory = target.category;
+        state.selectedChapterId = target.chapterId;
+      }
+      state.verseIndex = 0;
+      state.sessionActive = false;
+      state.sessionCompleted = false;
+      state.hintShown = false;
+      if (state.mode === 'wrongnote' || state.mode === 'studylog' || state.mode === 'examlog' || state.mode === 'machine' || state.mode === 'ranking' || state.mode === 'mission') {
+        state.mode = 'copy';
+      }
+      renderAll();
+      if (state.mode === 'exam') {
+        const ch = getCurrentChapter();
+        if (ch.isLoaded) renderExamView(ch, true);
+      }
+      showToast(`'${target.title}'(으)로 이동했습니다.`);
+    }
+
     function renderAll() {
       updateHeaderAuthUI();
+      renderFavoritesUI();
       updateWrongNoteBadge();
       renderSelectors();
       renderModeTabs();
@@ -8742,7 +8898,7 @@
         blankInputs.forEach((inp) => {
           const targetWord = inp.dataset.targetWord;
           const userVal = inp.value;
-          const isMatch = stripSpaces(userVal) === stripSpaces(targetWord);
+          const isMatch = normalizeRieulJiForGrade(userVal) === normalizeRieulJiForGrade(targetWord);
 
           if (isMatch) {
             inp.classList.remove('border-red-500', 'bg-red-50', 'dark:bg-red-950/40', 'border-amber-400/80');
@@ -9702,7 +9858,7 @@
                 <span class="text-[11px] text-stone-400 dark:text-stone-500" data-exam-status="${idx}">미제출</span>
               </div>
             </div>
-            <textarea rows="2" data-exam-input="${idx}" placeholder="${escapeHtml(label)} 말씀을 입력하세요"
+            <textarea rows="2" data-exam-input="${idx}" placeholder="${escapeHtml(label)} 말씀을 입력하세요 (Enter: 다음 구절 / Shift+Enter: 줄바꿈)"
               class="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50/70 dark:bg-stone-800/80 px-4 py-3 font-scripture text-base sm:text-lg text-stone-900 dark:text-stone-100 placeholder:font-sans placeholder:text-xs sm:placeholder:text-sm placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-600/40 resize-y"></textarea>
           </div>
         `;
@@ -9714,6 +9870,23 @@
           const idx = btn.getAttribute('data-exam-voice');
           const textarea = els.examVersesContainer.querySelector(`[data-exam-input="${idx}"]`);
           if (textarea) toggleVoiceRecognition({ kind: 'exam', targetEl: textarea, btnEl: btn });
+        });
+      });
+
+      els.examVersesContainer.querySelectorAll('[data-exam-input]').forEach(ta => {
+        ta.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+            e.preventDefault();
+            const curIdx = Number(ta.getAttribute('data-exam-input'));
+            const nextTa = els.examVersesContainer.querySelector(`[data-exam-input="${curIdx + 1}"]`);
+            if (nextTa) {
+              nextTa.focus();
+              nextTa.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else if (els.examSubmitBtn && !els.examSubmitBtn.disabled) {
+              els.examSubmitBtn.focus();
+              els.examSubmitBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }
         });
       });
 
@@ -10022,16 +10195,48 @@
 
         const detailRows = (item.verseResults || []).map(r => {
           const st = r.isExact
-            ? '<span class="text-emerald-600 dark:text-emerald-400 font-bold">정답</span>'
-            : '<span class="text-red-600 dark:text-red-400 font-bold">오답</span>';
+            ? '<span class="px-1.5 py-0.5 text-[11px] bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 font-bold">정답</span>'
+            : '<span class="px-1.5 py-0.5 text-[11px] bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 font-bold">오답</span>';
+
+          let wrongDetailHtml = '';
+          if (!r.isExact) {
+            const refErrHtml = (r.hasRef && !r.refOk)
+              ? `<div class="px-2.5 py-1.5 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-[11px] text-red-700 dark:text-red-300"><strong>성경 장절 오류:</strong> 정답 ${escapeHtml(r.expectedRef || '')} · 내 입력: ${escapeHtml(r.inputRef || '(입력 없음)')}</div>`
+              : '';
+            let diffHtml = '';
+            if (r.targetText) {
+              const diff = computeCharDiff(r.targetText, r.userText || '');
+              const userInputRendered = (r.userText && r.userText.trim())
+                ? renderInputWithRedErrors(r.userText, diff.inputMatched)
+                : '<span class="text-xs text-stone-400 font-sans">(입력 없음)</span>';
+              diffHtml = `
+                <div class="space-y-1.5">
+                  <div class="p-2.5 bg-parchment-100/70 dark:bg-stone-800/70 border border-red-200/70 dark:border-red-900/40">
+                    <div class="text-[11px] font-semibold text-stone-400 mb-0.5">개역한글 정답</div>
+                    <p class="font-scripture text-sm leading-relaxed">${renderTargetWithRedErrors(r.targetText, diff.targetMatched)}</p>
+                  </div>
+                  <div class="p-2.5 bg-stone-50 dark:bg-stone-800/40 border border-stone-200/70 dark:border-stone-800">
+                    <div class="text-[11px] font-semibold text-stone-400 mb-0.5">내 입력</div>
+                    <p class="font-scripture text-sm leading-relaxed">${userInputRendered}</p>
+                  </div>
+                </div>
+              `;
+            }
+            if (refErrHtml || diffHtml) {
+              wrongDetailHtml = `<div class="mt-2 space-y-1.5 pl-1">${refErrHtml}${diffHtml}</div>`;
+            }
+          }
+
           return `
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs py-1.5 border-b border-stone-100 dark:border-stone-800 last:border-b-0">
-              <div class="flex items-center gap-2">
-                ${st}
-                <span class="font-semibold text-stone-800 dark:text-stone-200">${escapeHtml(r.verseLabel)}</span>
-                ${r.hasRef && !r.refOk ? `<span class="text-red-500">(장절 오류: ${escapeHtml(r.expectedRef)})</span>` : ''}
+            <div class="py-2 border-b border-stone-100 dark:border-stone-800 last:border-b-0">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  ${st}
+                  <span class="font-semibold text-stone-800 dark:text-stone-200">${escapeHtml(r.verseLabel)}</span>
+                </div>
+                <span class="text-stone-500 dark:text-stone-400">${r.matchedWords} / ${r.totalWords} 어절</span>
               </div>
-              <span class="text-stone-500 dark:text-stone-400">${r.matchedWords} / ${r.totalWords} 어절</span>
+              ${wrongDetailHtml}
             </div>
           `;
         }).join('');
@@ -11522,7 +11727,33 @@
 
           state.currentUserId = data.user.id;
           state.currentUser = data.user.user_metadata?.username || username;
-          loadActiveUserData();
+          const favBtnEl = document.getElementById('toggleFavoriteBtn');
+      if (favBtnEl) favBtnEl.addEventListener('click', toggleCurrentFavorite);
+      const favChipListEl = document.getElementById('favoritesChipList');
+      if (favChipListEl) {
+        favChipListEl.addEventListener('click', (e) => {
+          const rmBtn = e.target.closest('button[data-fav-remove]');
+          if (rmBtn) {
+            const key = rmBtn.getAttribute('data-fav-remove');
+            const favs = getFavoritesList();
+            const idx = favs.findIndex(f => f.key === key);
+            if (idx >= 0) {
+              const title = favs[idx].title;
+              favs.splice(idx, 1);
+              persistActiveUserData();
+              renderFavoritesUI();
+              showToast(`'${title}' 즐겨찾기를 해제했습니다.`);
+            }
+            return;
+          }
+          const jumpBtn = e.target.closest('button[data-fav-jump]');
+          if (jumpBtn) {
+            jumpToFavorite(jumpBtn.getAttribute('data-fav-jump'));
+          }
+        });
+      }
+
+      loadActiveUserData();
           await fetchCloudUserData(data.user.id, state.currentUser);
           fetchCloudLeaderboard(true);
 
