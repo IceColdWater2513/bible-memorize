@@ -239,7 +239,7 @@
       </div>
 
       <!-- Favorites Quick Access Bar -->
-      <div id="favoritesQuickBar" class="hidden pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center gap-2 flex-wrap">
+      <div id="favoritesQuickBar" class="hidden pt-2 border-t border-stone-100 dark:border-stone-800 items-center gap-2 flex-wrap">
         <span class="text-[11px] font-bold text-amber-800 dark:text-amber-300 shrink-0">★ 즐겨찾기</span>
         <div id="favoritesChipList" class="flex items-center gap-1.5 flex-wrap"></div>
       </div>
@@ -8750,11 +8750,13 @@
 
       if (favs.length === 0) {
         quickBar.classList.add('hidden');
+        quickBar.classList.remove('flex');
         chipList.innerHTML = '';
         return;
       }
 
       quickBar.classList.remove('hidden');
+      quickBar.classList.add('flex');
       chipList.innerHTML = favs.map(f => {
         const active = Boolean(cur && cur.key === f.key);
         const cls = active
@@ -8794,8 +8796,9 @@
 
     function jumpToFavorite(favKey) {
       const favs = getFavoritesList();
-      const target = favs.find(f => f.key === favKey);
-      if (!target) return;
+      const targetIdx = favs.findIndex(f => f.key === favKey);
+      if (targetIdx < 0) return;
+      const target = favs[targetIdx];
 
       stopVoiceRecognition();
       if (target.category === CATEGORY_CHAPTER) {
@@ -8803,15 +8806,24 @@
         state.selectedBookIdx = Number(target.bookIdx) || 0;
         state.selectedFullChapterNum = Number(target.fullChapterNum) || 1;
       } else {
+        const exists = [...BUILTIN_MEMORIZE_LISTS, ...state.customChapters].some(c => c.id === target.chapterId);
+        if (!exists) {
+          favs.splice(targetIdx, 1);
+          persistActiveUserData();
+          renderFavoritesUI();
+          showToast('삭제된 목록이어서 즐겨찾기에서 정리했습니다.');
+          return;
+        }
         state.selectedCategory = target.category;
         state.selectedChapterId = target.chapterId;
       }
       state.verseIndex = 0;
-      state.sessionActive = false;
-      state.sessionCompleted = false;
-      state.hintShown = false;
+      resetStudySession();
       if (state.mode === 'wrongnote' || state.mode === 'studylog' || state.mode === 'examlog' || state.mode === 'machine' || state.mode === 'ranking' || state.mode === 'mission') {
         state.mode = 'copy';
+      }
+      if (state.mode === 'blank') {
+        generateBlankIndices();
       }
       renderAll();
       if (state.mode === 'exam') {
@@ -10269,7 +10281,7 @@
                 <div>
                   <button type="button" data-toggle-el-detail="${escapeHtml(item.id)}"
                     class="text-[11px] font-semibold text-amber-700 dark:text-amber-400 hover:underline">
-                    구절별 결과 펼치기 ▾
+                    ${(item.totalVerses - item.exactVerses) > 0 ? `구절별 결과 · 오답 ${item.totalVerses - item.exactVerses}건 자세히 보기 ▾` : '구절별 결과 펼치기 ▾'}
                   </button>
                   <div id="el-detail-${escapeHtml(item.id)}" class="hidden mt-2 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200/70 dark:border-stone-700/70 px-3 py-2">
                     ${detailRows}
@@ -11727,33 +11739,7 @@
 
           state.currentUserId = data.user.id;
           state.currentUser = data.user.user_metadata?.username || username;
-          const favBtnEl = document.getElementById('toggleFavoriteBtn');
-      if (favBtnEl) favBtnEl.addEventListener('click', toggleCurrentFavorite);
-      const favChipListEl = document.getElementById('favoritesChipList');
-      if (favChipListEl) {
-        favChipListEl.addEventListener('click', (e) => {
-          const rmBtn = e.target.closest('button[data-fav-remove]');
-          if (rmBtn) {
-            const key = rmBtn.getAttribute('data-fav-remove');
-            const favs = getFavoritesList();
-            const idx = favs.findIndex(f => f.key === key);
-            if (idx >= 0) {
-              const title = favs[idx].title;
-              favs.splice(idx, 1);
-              persistActiveUserData();
-              renderFavoritesUI();
-              showToast(`'${title}' 즐겨찾기를 해제했습니다.`);
-            }
-            return;
-          }
-          const jumpBtn = e.target.closest('button[data-fav-jump]');
-          if (jumpBtn) {
-            jumpToFavorite(jumpBtn.getAttribute('data-fav-jump'));
-          }
-        });
-      }
-
-      loadActiveUserData();
+          loadActiveUserData();
           await fetchCloudUserData(data.user.id, state.currentUser);
           fetchCloudLeaderboard(true);
 
@@ -12883,6 +12869,32 @@
       // PWA Service Worker 등록
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      const favBtnEl = document.getElementById('toggleFavoriteBtn');
+      if (favBtnEl) favBtnEl.addEventListener('click', toggleCurrentFavorite);
+      const favChipListEl = document.getElementById('favoritesChipList');
+      if (favChipListEl) {
+        favChipListEl.addEventListener('click', (e) => {
+          const rmBtn = e.target.closest('button[data-fav-remove]');
+          if (rmBtn) {
+            const key = rmBtn.getAttribute('data-fav-remove');
+            const favs = getFavoritesList();
+            const idx = favs.findIndex(f => f.key === key);
+            if (idx >= 0) {
+              const title = favs[idx].title;
+              favs.splice(idx, 1);
+              persistActiveUserData();
+              renderFavoritesUI();
+              showToast(`'${title}' 즐겨찾기를 해제했습니다.`);
+            }
+            return;
+          }
+          const jumpBtn = e.target.closest('button[data-fav-jump]');
+          if (jumpBtn) {
+            jumpToFavorite(jumpBtn.getAttribute('data-fav-jump'));
+          }
+        });
       }
 
       loadActiveUserData();
