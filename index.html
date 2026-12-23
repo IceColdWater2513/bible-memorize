@@ -7373,6 +7373,7 @@
       orderType: 'sequential', // 'sequential' | 'random'
       sessionActive: false,
       sessionCompleted: false,
+      awaitingNextAfterPass: false,
       sessionQueue: [],
       sessionPos: 0,
       sessionPassedSet: new Set(),
@@ -8366,6 +8367,7 @@
     }
 
     function resetStudySession() {
+      state.awaitingNextAfterPass = false;
       stopVoiceRecognition();
       state.sessionActive = false;
       state.sessionCompleted = false;
@@ -8580,6 +8582,7 @@
       els.prevVerseBtn.disabled = state.sessionPos <= 0;
       els.nextVerseBtn.disabled = state.sessionPos >= state.sessionQueue.length - 1;
 
+      state.awaitingNextAfterPass = false;
       els.feedbackArea.classList.add('hidden');
       els.feedbackArea.innerHTML = '';
       state.hintShown = false;
@@ -8652,7 +8655,7 @@
       }
       blankInputs.forEach((inp, i) => {
         inp.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && !e.isComposing) {
+          if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
             e.preventDefault();
             if (i < blankInputs.length - 1) {
               blankInputs[i + 1].focus();
@@ -8875,6 +8878,13 @@
     }
 
     function handleSubmit() {
+      if (state.awaitingNextAfterPass) {
+        const nextBtn = document.getElementById('goNextAfterPassBtn');
+        if (nextBtn) {
+          nextBtn.click();
+          return;
+        }
+      }
       stopVoiceRecognition();
       const ch = getCurrentChapter();
       if (!ch.isLoaded) return;
@@ -8905,6 +8915,7 @@
         }
         const blankInputs = Array.from(els.blankTokensContainer.querySelectorAll('.blank-input'));
         let allBlanksOk = true;
+        let firstWrongBlank = null;
         const errorDetails = [];
 
         blankInputs.forEach((inp) => {
@@ -8917,6 +8928,7 @@
             inp.classList.add('border-emerald-500', 'bg-emerald-50/70', 'dark:bg-emerald-950/40');
           } else {
             allBlanksOk = false;
+            if (!firstWrongBlank) firstWrongBlank = inp;
             inp.classList.remove('border-emerald-500', 'border-amber-400/80');
             inp.classList.add('border-red-500', 'bg-red-50', 'dark:bg-red-950/40');
             const diff = computeCharDiff(targetWord, userVal);
@@ -8936,6 +8948,10 @@
         } else {
           recordWrongNote(ch, vObj, 'blank', { blankErrors: errorDetails, refResult, hasRef });
           showBlankErrorFeedback(errorDetails, refResult, hasRef);
+          if (firstWrongBlank) {
+            firstWrongBlank.focus();
+            firstWrongBlank.select();
+          }
         }
         return;
       }
@@ -9126,7 +9142,7 @@
           <div class="mt-3 flex justify-end">
             <button type="button" id="goNextAfterPassBtn"
               class="inline-flex items-center gap-1 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition">
-              ${isRefBlankMode ? '다음 문제 계속하기 →' : `다음 (${nextLabel}) 계속하기 →`}
+              ${isRefBlankMode ? '다음 문제 계속하기 → (Enter)' : `다음 (${nextLabel}) 계속하기 → (Enter)`}
             </button>
           </div>
         `;
@@ -9154,9 +9170,12 @@
       `;
       els.feedbackArea.classList.remove('hidden');
 
+      state.awaitingNextAfterPass = nextPos >= 0;
+
       const goNextBtn = document.getElementById('goNextAfterPassBtn');
       if (goNextBtn && nextPos >= 0) {
         goNextBtn.addEventListener('click', () => {
+          state.awaitingNextAfterPass = false;
           state.sessionPos = nextPos;
           state.verseIndex = state.sessionQueue[nextPos];
           if (state.mode === 'blank') generateBlankIndices();
@@ -12423,14 +12442,27 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.isComposing) return;
-      if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      if (!state.sessionActive || !['copy', 'blank', 'recite'].includes(state.mode)) return;
-      // Ignore if any modal is open
+      if (e.isComposing || e.keyCode === 229) return;
       const modalOpen = [els.authModal, els.customModal, els.bibleModal, els.fullViewModal, document.getElementById('adminModal')]
         .some(m => m && !m.classList.contains('hidden'));
       if (modalOpen) return;
+
+      // 정답 확인 후 Enter 한 번 더 누르면 다음 절로 즉시 이동 (입력칸 포커스 여부 무관)
+      if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (state.sessionActive && state.awaitingNextAfterPass && ['copy', 'blank', 'recite'].includes(state.mode)) {
+          const nextBtn = document.getElementById('goNextAfterPassBtn');
+          if (nextBtn) {
+            e.preventDefault();
+            nextBtn.click();
+            return;
+          }
+        }
+      }
+
+      if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (!state.sessionActive || !['copy', 'blank', 'recite'].includes(state.mode)) return;
+
 
       e.preventDefault();
       if (e.key === 'ArrowLeft' && !els.prevVerseBtn.disabled) {
@@ -12441,6 +12473,7 @@
     });
 
     els.clearInputBtn.addEventListener('click', () => {
+      state.awaitingNextAfterPass = false;
       stopVoiceRecognition();
       resetRefInputsStyle();
       if (state.mode === 'blank') {
@@ -12459,7 +12492,7 @@
     els.submitBtn.addEventListener('click', handleSubmit);
 
     els.verseInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         handleSubmit();
       }
