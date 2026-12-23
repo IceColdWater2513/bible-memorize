@@ -7374,6 +7374,7 @@
       sessionActive: false,
       sessionCompleted: false,
       awaitingNextAfterPass: false,
+      lastPassedAt: 0,
       sessionQueue: [],
       sessionPos: 0,
       sessionPassedSet: new Set(),
@@ -8655,8 +8656,9 @@
       }
       blankInputs.forEach((inp, i) => {
         inp.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+          if (e.key === 'Enter' && !e.repeat && !e.isComposing && e.keyCode !== 229) {
             e.preventDefault();
+            e.stopPropagation();
             if (i < blankInputs.length - 1) {
               blankInputs[i + 1].focus();
             } else {
@@ -8879,6 +8881,7 @@
 
     function handleSubmit() {
       if (state.awaitingNextAfterPass) {
+        if (Date.now() - (state.lastPassedAt || 0) < 150) return;
         const nextBtn = document.getElementById('goNextAfterPassBtn');
         if (nextBtn) {
           nextBtn.click();
@@ -9171,6 +9174,7 @@
       els.feedbackArea.classList.remove('hidden');
 
       state.awaitingNextAfterPass = nextPos >= 0;
+      state.lastPassedAt = Date.now();
 
       const goNextBtn = document.getElementById('goNextAfterPassBtn');
       if (goNextBtn && nextPos >= 0) {
@@ -12371,7 +12375,9 @@
       if (!inp) return;
       inp.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.isComposing) {
+          if (e.repeat || e.keyCode === 229) return;
           e.preventDefault();
+          e.stopPropagation();
           if (idx < arr.length - 1) {
             arr[idx + 1].focus();
           } else {
@@ -12448,8 +12454,9 @@
       if (modalOpen) return;
 
       // 정답 확인 후 Enter 한 번 더 누르면 다음 절로 즉시 이동 (입력칸 포커스 여부 무관)
-      if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (e.key === 'Enter' && !e.repeat && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
         if (state.sessionActive && state.awaitingNextAfterPass && ['copy', 'blank', 'recite'].includes(state.mode)) {
+          if (Date.now() - (state.lastPassedAt || 0) < 150) return;
           const nextBtn = document.getElementById('goNextAfterPassBtn');
           if (nextBtn) {
             e.preventDefault();
@@ -12492,8 +12499,9 @@
     els.submitBtn.addEventListener('click', handleSubmit);
 
     els.verseInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.repeat && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
+        e.stopPropagation();
         handleSubmit();
       }
     });
