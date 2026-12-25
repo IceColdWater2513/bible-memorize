@@ -1,8 +1,12 @@
-const CACHE_NAME = 'bible-mem-pwa-v1';
+const CACHE_NAME = 'bible-mem-pwa-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './css/style.css',
+  './data/builtin_lists.js',
+  './js/supabase.js',
+  './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -42,7 +46,13 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+        .catch(() =>
+          caches.match(req).then((cached) => {
+            if (cached) return cached;
+            if (req.mode === 'navigate') return caches.match('./index.html');
+            return Response.error();
+          })
+        )
     );
   }
 });
